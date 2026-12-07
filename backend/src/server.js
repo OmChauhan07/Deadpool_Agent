@@ -31,6 +31,7 @@ async function main() {
   await app.listen({ host: config.host, port: config.port });
   console.log(`Agent API listening on http://${config.host}:${config.port}`);
   console.log(`Provider: ${llm ? llm.name : 'rules (deterministic)'} | data: ${config.dataDir}`);
+  console.log(`Dictation STT: ${config.dictation.provider} (${config.dictation.url})`);
   if (overdue.length > 0) {
     console.log(`${overdue.length} reminder(s) came due while the agent was offline and need review.`);
   }

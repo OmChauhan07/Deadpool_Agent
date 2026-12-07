@@ -35,6 +35,25 @@ says so (`notice`). To use the model, copy `backend/.env.example` to `backend/.e
 `LLM_PROVIDER=ollama` and pull the model named in `OLLAMA_MODEL`. Set `LLM_PROVIDER=rules` to skip the
 model entirely.
 
+## Dictation (speech to text)
+
+Local, loopback-only. The Python service decodes and transcribes; the backend proxies and validates.
+
+```bash
+# once
+python -m venv .venv-stt && ./.venv-stt/Scripts/pip install -r stt/requirements.txt
+# each session
+./.venv-stt/Scripts/python.exe scripts/transcribe_service.py   # http://127.0.0.1:4318
+```
+
+`av<19` is pinned in `stt/requirements.txt` because faster-whisper 1.2.1 crashes with PyAV 19.
+Check the standalone path with `scripts/transcribe_test.py [file.wav]` (default `samples/test.wav`).
+
+In the UI, press **Start recording**, stop, then edit the transcript and choose **Copy**, **Discard** or
+**Send to assistant**. Sending only fills the normal command flow: it is planned, needs approval, and
+never executes on its own. Configuration: `DICTATION_URL` (default `http://127.0.0.1:4318`),
+`DICTATION_TIMEOUT_MS`, `DICTATION_MAX_BYTES`, `DICTATION_FORMATS` (default `wav`).
+
 ## Test
 
 ```bash
@@ -53,6 +72,8 @@ cd backend && npm test
 | GET | `/api/schedules` | all reminders |
 | POST | `/api/schedules/:id/dismiss` | dismiss an overdue reminder |
 | GET/DELETE | `/api/activity` | bounded execution log |
+| POST | `/api/dictation/transcribe` | raw `audio/wav` body → `{status, text, language, duration_seconds, segments?}` |
+| GET | `/api/dictation/health` | STT service reachability, model and limits |
 
 ## Safety properties enforced in code
 
@@ -63,8 +84,10 @@ cd backend && npm test
 - Writes are validated, atomic (tmp + rename) with a backup, and a corrupt data file is never overwritten.
 - Reminders missed while the agent was offline become `overdue` for explicit user action, not auto-fired.
 - No shell/filesystem tool exists in this baseline.
+- Dictation validates uploads by magic bytes, caps size/time, logs metadata only (never audio or
+  transcript text), and a transcript is untrusted input that never triggers an action by itself.
 
 ## Not yet done
 
-Voice input/output, recurring schedules, desktop notifications, Git/GitHub/calendar tools, missed-run
+Voice output, recurring schedules, desktop notifications, Git/GitHub/calendar tools, missed-run
 policies beyond "mark overdue", and the settings panel in the UI.

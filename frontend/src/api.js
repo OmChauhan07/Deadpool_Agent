@@ -24,4 +24,19 @@ export const api = {
   schedules: () => request('GET', '/api/schedules'),
   dismiss: (id) => request('POST', `/api/schedules/${id}/dismiss`),
   activity: () => request('GET', '/api/activity?limit=30'),
+  dictationHealth: () => request('GET', '/api/dictation/health'),
+  transcribe: async (wavBlob) => {
+    const response = await fetch('/api/dictation/transcribe', {
+      method: 'POST',
+      headers: { 'content-type': 'audio/wav' },
+      body: wavBlob,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const err = new Error(data?.error?.message ?? `Transcription failed (${response.status})`);
+      err.code = data?.error?.code;
+      throw err;
+    }
+    return data;
+  },
 };

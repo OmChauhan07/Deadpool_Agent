@@ -8,9 +8,11 @@ import { ApprovalService } from './approval/approvalService.js';
 import { Scheduler } from './scheduler/scheduler.js';
 import { ToolRegistry } from './tools/registry.js';
 import { registerRoutes } from './routes/index.js';
+import { createDictation } from './dictation/index.js';
 
 export async function buildApp(deps) {
   const { config, store, log, llm = null, now = () => new Date() } = deps;
+  const dictation = deps.dictation ?? createDictation(config);
   const registry = new ToolRegistry();
   const orchestrator = new Orchestrator({
     llm,
@@ -30,7 +32,18 @@ export async function buildApp(deps) {
     });
 
   const app = Fastify({ logger: false });
-  app.decorate('services', { config, store, log, registry, orchestrator, approvals, scheduler, firedReminders, logger: null });
+  app.decorate('services', {
+    config,
+    store,
+    log,
+    registry,
+    orchestrator,
+    approvals,
+    scheduler,
+    firedReminders,
+    dictation,
+    logger: null,
+  });
 
   app.setErrorHandler((error, _request, reply) => {
     const status = error.statusCode ?? error.status ?? 500;

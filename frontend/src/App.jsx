@@ -1,8 +1,9 @@
 /**
- * Responsibility: Single-page dashboard: typed command, plan approval, schedules and activity panels.
+ * Responsibility: Single-page dashboard: typed or dictated command, plan approval, schedules and activity panels.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
+import Dictation from './Dictation.jsx';
 
 function formatWhen(iso, timezone) {
   try {
@@ -20,6 +21,7 @@ export default function App() {
   const [health, setHealth] = useState(null);
   const [command, setCommand] = useState('');
   const [reply, setReply] = useState(null);
+  const [submitted, setSubmitted] = useState(null);
   const [approval, setApproval] = useState(null);
   const [schedules, setSchedules] = useState([]);
   const [activity, setActivity] = useState([]);
@@ -43,13 +45,14 @@ export default function App() {
     return () => clearInterval(timer);
   }, [refresh]);
 
-  async function submit(event) {
-    event.preventDefault();
+  // One planning path for typed and dictated text: a transcript is only untrusted input.
+  async function planText(text) {
+    setSubmitted(text);
     setError(null);
     setApproval(null);
     setBusy(true);
     try {
-      const result = await api.command(command);
+      const result = await api.command(text);
       setReply(result);
       if (result.approval) setApproval(result.approval);
     } catch (err) {
@@ -57,6 +60,11 @@ export default function App() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    await planText(command);
   }
 
   async function decide(decision) {
@@ -110,10 +118,12 @@ export default function App() {
         {error && <p className="notice error">{error}</p>}
       </section>
 
+      <Dictation onSendToAssistant={(text) => planText(text)} onDiscard={() => setError(null)} />
+
       {approval && (
         <section className="card approval">
           <h2>Approval required</h2>
-          <p className="question">{approval.command}</p>
+          <p className="question">{submitted ?? approval.command}</p>
           <ol>
             {approval.plan.steps.map((step) => (
               <li key={step.id}>

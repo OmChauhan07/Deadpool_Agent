@@ -14,6 +14,7 @@ export function testConfig(overrides = {}) {
     port: 0,
     dataDir: null,
     llm: { provider: 'rules', ollamaUrl: 'http://127.0.0.1:1', model: 'none', timeoutMs: 100 },
+    dictation: { provider: 'local', url: 'http://127.0.0.1:1', timeoutMs: 100, maxBytes: 20 * 1024, supportedFormats: ['wav'] },
     defaultTimezone: 'Asia/Kolkata',
     schedulerTickMs: 100000,
     voiceEnabled: false,
@@ -21,7 +22,7 @@ export function testConfig(overrides = {}) {
   };
 }
 
-export async function makeContext({ now, llm = null, config = {} } = {}) {
+export async function makeContext({ now, llm = null, config = {}, dictation } = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'deadpool-test-'));
   const cfg = testConfig({ dataDir: dir, ...config });
   const store = new JsonStore(dir);
@@ -29,7 +30,7 @@ export async function makeContext({ now, llm = null, config = {} } = {}) {
   const log = new ExecutionLog(dir);
   await log.init();
   const clock = now ?? (() => new Date());
-  const app = await buildApp({ config: cfg, store, log, llm, now: clock });
+  const app = await buildApp({ config: cfg, store, log, llm, now: clock, ...(dictation ? { dictation } : {}) });
   return { dir, cfg, store, log, app, now: clock };
 }
 

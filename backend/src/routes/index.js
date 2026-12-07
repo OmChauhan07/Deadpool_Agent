@@ -6,6 +6,7 @@ import { registerSettingsRoutes } from './settings.js';
 import { registerCommandRoutes } from './commands.js';
 import { registerScheduleRoutes } from './schedules.js';
 import { registerActivityRoutes } from './activity.js';
+import { registerDictationRoutes } from './dictation.js';
 
 export function registerRoutes(app) {
   registerHealthRoutes(app);
@@ -13,4 +14,5 @@ export function registerRoutes(app) {
   registerCommandRoutes(app);
   registerScheduleRoutes(app);
   registerActivityRoutes(app);
+  registerDictationRoutes(app);
 }
